@@ -81,6 +81,8 @@ window.TH = window.TH || {};
     if (r.error) throw r.error;
     const filas = (r.data || []).map(mapear);
     TH.store.update(s => {
+      // Conserva la pregunta en pantalla («Anterior», la navegación por número): la base solo guarda la posición para reanudar.
+      filas.forEach(f => { const previo = s.diagnosticos.find(x => x.id === f.id); if (previo && previo.preguntaActual != null) f.preguntaActual = previo.preguntaActual; });
       TH.util.reemplazarLista(s.diagnosticos, filas.filter(d => d.orgId === TH.auth.orgId() && !(r.data.find(x => x.id === d.id) || {}).archivado));
       s.diagnosticosArchivados = filas.filter(d => (r.data.find(x => x.id === d.id) || {}).archivado);
     }, 'remoto');

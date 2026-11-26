@@ -95,6 +95,18 @@ const { crear } = require('./lib/entorno');
   await h.ir('/organizacion/diagnostico'); await sleep(200);
   ok(Object.keys(TH.api.diagnostico.obtener('o-1').respuestas).length === 1, 'Al volver se conservan las respuestas guardadas');
 
+  // «Anterior»: vuelve a la pregunta 1 (aunque la ruta recargue de la base) y deja cambiar la respuesta.
+  const titulo = () => (h.q('#pregunta-texto') || {}).textContent || '';
+  ok(/^2\./.test(titulo()), 'Tras responder la 1 se muestra la pregunta 2');
+  await h.click(h.q('form[data-form="diag-responder"] [data-action="diag-ir"]')); await sleep(200);
+  ok(/^1\./.test(titulo()) && h.q('input[value="parcial"]').checked, '«Anterior» vuelve a la pregunta 1 con su respuesta marcada');
+  await responder('no');
+  const g2 = llamadas.filter(l => l.rpc === 'guardar_respuesta').pop();
+  ok(g2.args.p_pregunta === activas[0].id && g2.args.p_opcion === 'no' && diag.respuestas[activas[0].id].opcion === 'no', 'Se puede corregir la respuesta de la pregunta 1');
+  ok(/^2\./.test(titulo()), 'Al guardar la corrección sigue a la pregunta 2');
+  await h.click(h.q('.nav-preguntas [data-indice="0"]')); await sleep(200);
+  ok(/^1\./.test(titulo()), 'La navegación por número también lleva a una pregunta ya respondida');
+
   // Responder todas las demás (la de «No aplica» con justificación) usando la capa de servicio, como lo hace la pantalla.
   for (const p of activas.slice(1)) {
     const r = p.permiteNA ? await TH.api.diagnostico.responder('o-1', p.id, 'na', 'No aplica en nuestra organización') : await TH.api.diagnostico.responder('o-1', p.id, 'si', '');
