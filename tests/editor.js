@@ -69,6 +69,21 @@ const { crear } = require('./lib/entorno');
   await h.ir('/fma/formacion/version?id=' + nueva.id);
   ok(/Versión 1.1/.test(h.texto()) && /Título corregido/.test(h.texto()), 'La pantalla de la versión muestra el contenido guardado');
 
+  // Ejercicio en el panel: se prueba escogiendo una opción (como el colaborador); la clave va aparte.
+  const mv = M.obtenerVersion(nueva.id); const q0 = mv.quiz[0];
+  const fs = h.q('[data-prueba-quiz]'); const retro = () => fs.querySelector('.retro');
+  ok(!!fs && fs.querySelectorAll('.opcion--correcta').length === 0 && retro().classList.contains('hidden') && !/✓/.test(fs.textContent), 'Ejercicio en el panel: no muestra la respuesta antes de escoger');
+  const mala = q0.opciones.find(o => o.id !== q0.correcta);
+  const radio = (id) => fs.querySelector('input[value="' + id + '"]');
+  radio(mala.id).checked = true; radio(mala.id).dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(50);
+  ok(!retro().classList.contains('hidden') && retro().textContent.includes(q0.retro.no) && radio(mala.id).closest('.opcion').classList.contains('opcion--incorrecta') && radio(q0.correcta).closest('.opcion').classList.contains('opcion--correcta'), 'Al escoger una opción equivocada muestra la retroalimentación y marca la correcta');
+  ok(radio(q0.correcta).disabled && !llamadas.some(l => /quiz|progreso/.test(String(l.rpc || l))), 'La prueba no guarda nada en la base');
+  await h.click('[data-action="fma-quiz-reiniciar"]');
+  ok(retro().classList.contains('hidden') && !radio(q0.correcta).disabled && !fs.querySelector('.opcion--correcta'), '«Volver a intentar» limpia las respuestas');
+  radio(q0.correcta).checked = true; radio(q0.correcta).dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(50);
+  ok(retro().classList.contains('retro--ok') && retro().textContent.includes(q0.retro.ok), 'Al escoger la correcta muestra la retroalimentación de acierto');
+  ok([...w.document.querySelectorAll('#app details summary')].some(s => /Clave de respuestas/.test(s.textContent)), 'La clave de respuestas sigue disponible aparte, para la revisión');
+
   console.log('[Biblioteca]');
   await h.ir('/fma/contenidos');
   ok(/Contenidos|Biblioteca/.test(h.texto()), 'Contenidos: pantalla editorial de rc4');
